@@ -10,7 +10,7 @@ Catalogue des toupies (catalogue.js et photos/cat)
   Données et images de la communauté Beydex : github.com/catgamer109/Beydex-Public-Resources
   Les noms, visuels et marques des toupies appartiennent à Takara Tomy et à Hasbro.
 
-Données de pièces (ph.js, stats.js, catalogue-ajouts.js)
+Données et images de pièces (ph.js, stats.js, catalogue-ajouts.js, photos/cat)
   Beyblade X Viewer, PH Study (https://beyblade.phstudy.org/) et 競技玩具研究所 (http://kyoganken.web.fc2.com/), avec leur accord.
   Beyblade Wiki (https://beyblade.fandom.com/), CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
   Ces données gardent la licence de leurs sources.
