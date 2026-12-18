@@ -617,7 +617,7 @@ button,.chip,.cso,.csb,label,select,input{touch-action:manipulation;-webkit-tap-
 }
 
 /* Écran plié (iPhone Duo en pose « ordinateur ») : moitié haute = score + animation, moitié basse = boutons, le pli au milieu */
-html.fold{--hn:32px}
+html.fold{--hn:40px}
 /* Écran plié, tous les menus : contenu (qui défile) dans la moitié haute, onglets en grosses tuiles dans la moitié basse, rien sur le pli */
 html.fold{--ht:calc(100dvh - var(--hb,50dvh) - var(--hn)/2);overflow:hidden}
 html.fold body{height:var(--ht);overflow-y:auto;overscroll-behavior:contain;padding-bottom:var(--sp-3)}

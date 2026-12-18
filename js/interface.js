@@ -9,13 +9,15 @@ function zoomOn(){ try{ return localStorage.getItem('arene_zoom')==='1'; }catch(
 let PLI='auto'; try{ const v=localStorage.getItem('arene_pli'); if(v==='on'||v==='off') PLI=v; }catch(e){}
 function foldNow(){ if(PLI==='on') return true; if(PLI==='off') return false; try{ return !!((navigator.devicePosture&&navigator.devicePosture.type==='folded')||matchMedia('(device-posture: folded)').matches||matchMedia('(vertical-viewport-segments: 2)').matches||matchMedia('(screen-spanning: single-fold-horizontal)').matches); }catch(e){ return false; } }
 /* position du pli : mesurée si le navigateur donne les segments d'écran, sinon milieu de la fenêtre + réglage manuel (arene_pld, en px) */
-const APPV='v30';
+const APPV='v31';
 let PLD=0; try{ PLD=Math.max(-150,Math.min(150,parseInt(localStorage.getItem('arene_pld')||'0',10)||0)); }catch(e){}
-function foldGeom(){ const r=document.documentElement.style, V=innerHeight; let hy=V/2+PLD, hn=32;
+function foldGeom(){ const r=document.documentElement.style, V=innerHeight; let hn=40, hy=V/2;
+  /* sans API de pli : le pli est au milieu de l'ÉCRAN physique (la page démarre tout en haut grâce à viewport-fit=cover), pas au milieu de la fenêtre qui s'arrête au-dessus de la barre Safari */
+  try{ const sh=screen.height; if(sh>V&&sh-V<V*0.3) hy=sh/2; }catch(e){} hy+=PLD;
   try{ const sg=window.getViewportSegments&&getViewportSegments(); if(sg&&sg.length===2&&sg[1].top>=sg[0].bottom){ hn=Math.max(hn,sg[1].top-sg[0].bottom+8); hy=(sg[0].bottom+sg[1].top)/2+PLD; } }catch(e){}
-  r.setProperty('--hn',Math.round(hn)+'px'); if(PLD||hy!==V/2) r.setProperty('--hb',Math.round(V-hy)+'px'); else r.removeProperty('--hb'); }
+  r.setProperty('--hn',Math.round(hn)+'px'); if(Math.round(hy)!==Math.round(V/2)) r.setProperty('--hb',Math.round(V-hy)+'px'); else r.removeProperty('--hb'); }
 function foldApply(){ const was=document.documentElement.classList.contains('fold'), now=foldNow(); document.documentElement.classList.toggle('fold',now); foldGeom(); try{ if(typeof fitStage==='function') fitStage(); }catch(e){} if(was!==now){ try{ if(typeof G!=='undefined'&&G&&G.phase!=='count'&&typeof arena==='function') arena(); }catch(e){} } }
-function foldDiag(){ let a=[]; try{ a.push('Version '+APPV); a.push('fenêtre '+innerWidth+'×'+innerHeight); a.push('pli '+(document.documentElement.classList.contains('fold')?'actif':'inactif')); a.push('posture '+(navigator.devicePosture?navigator.devicePosture.type:'non dispo')); a.push('segments '+(matchMedia('(vertical-viewport-segments: 2)').matches?'2 (haut/bas)':matchMedia('(horizontal-viewport-segments: 2)').matches?'2 (gauche/droite)':'1')); }catch(e){} return a.join(' · '); }
+function foldDiag(){ let a=[]; try{ a.push('Version '+APPV); a.push('fenêtre '+innerWidth+'×'+innerHeight+' · écran '+screen.width+'×'+screen.height); a.push('pli '+(document.documentElement.classList.contains('fold')?'actif':'inactif')); a.push('posture '+(navigator.devicePosture?navigator.devicePosture.type:'non dispo')); a.push('segments '+(matchMedia('(vertical-viewport-segments: 2)').matches?'2 (haut/bas)':matchMedia('(horizontal-viewport-segments: 2)').matches?'2 (gauche/droite)':'1')); }catch(e){} return a.join(' · '); }
 function pldSet(d){ PLD=d===0?0:Math.max(-150,Math.min(150,PLD+d)); try{ if(PLD) localStorage.setItem('arene_pld',String(PLD)); else localStorage.removeItem('arene_pld'); }catch(e){} foldApply(); draw(); }
 function pliSet(v){ PLI=v; try{ if(v==='auto') localStorage.removeItem('arene_pli'); else localStorage.setItem('arene_pli',v); }catch(e){} foldApply(); draw(); }
 foldApply(); addEventListener('resize',foldApply); try{ if(navigator.devicePosture) navigator.devicePosture.addEventListener('change',foldApply); }catch(e){}
