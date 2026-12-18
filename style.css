@@ -589,3 +589,29 @@ button,.chip,.cso,.csb,label,select,input{touch-action:manipulation;-webkit-tap-
 .cxbw{margin-top:var(--sp-2)}.cxb{padding-top:var(--sp-2)}
 .pki{display:block;font-size:var(--fs-sm);color:var(--text-2)}
 .frp .frame,.hall .frame{display:grid;grid-template-columns:repeat(3,1fr)}.frp .frame button,.hall .frame button{min-width:0;padding-inline:4px}
+
+/* Match en portrait (iPhone) : en haut le score, le chrono et l'animation, en bas les boutons des deux joueurs, sans défilement */
+.sb{display:contents}.sbp,.pn2{display:none}
+@media (orientation:portrait){
+ .arena:not(.pickv){height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--sp-2);align-content:stretch}
+ .arena:not(.pickv) .mid{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--sp-2);width:100%}
+ .arena:not(.pickv) .sb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:var(--sp-2);width:100%;flex:none}
+ .arena:not(.pickv) .sbp{display:grid;gap:2px;justify-items:center;min-width:0}
+ .arena:not(.pickv) .sbp .pnm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sm)}
+ .arena:not(.pickv) .sbp .sc{font-size:clamp(44px,9vh,72px)}
+ .arena:not(.pickv) .sbp small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);color:var(--text-2)}
+ .arena:not(.pickv) .tm{font-size:26px;min-width:0;padding:0 var(--sp-2)}
+ .arena:not(.pickv) #stg{flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1;margin:0}
+ .arena:not(.pickv) .mid .go{height:var(--ctl-h)}
+ .arena:not(.pickv) .mid .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+ .arena:not(.pickv) .mid .row2 .chip:nth-child(3),.arena:not(.pickv) .mid .row2 .go{grid-column:1/-1}
+ .arena:not(.pickv) .mid .row2 .chip:first-child:nth-last-child(2){grid-column:1/-1}
+ .arena:not(.pickv) .side{padding:var(--sp-2);gap:6px;grid-template-columns:minmax(0,1fr);align-content:end}
+ .arena:not(.pickv) .side .si{display:none}
+ .arena:not(.pickv) .pn2{display:block}
+ .arena:not(.pickv) .pts{grid-template-columns:minmax(0,1fr);gap:5px}
+ .arena:not(.pickv) .pts button{height:clamp(40px,6.4vh,54px);flex-direction:row;align-items:center;justify-content:space-between;padding-right:var(--sp-2)!important}
+ .arena:not(.pickv) .pts button b{font-size:var(--fs-lg)}
+ .arena:not(.pickv) .rdy{height:clamp(150px,26vh,230px);font-size:var(--fs-xl)}
+ .arena.fin:not(.pickv) .side{display:none}
+}

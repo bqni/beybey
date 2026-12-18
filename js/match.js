@@ -164,7 +164,7 @@ function side(p){
   const r=cur(p),on=G.phase==='fight',rd=G.phase==='ready';
   const ctl=rd?`<button class="rdy ${G.ready[p]?'on':''}" onclick="setReady(${p})">Prêt<i>${G.ready[p]?' ✓':''}</i></button>`
     :`<div class="pts">${FIN.map(([k,n])=>`<button ${on?'':'disabled'} onclick="score(${p},${n},'${k}')"><span>${FL(k)}</span><b>+${n}</b></button>`).join('')}</div>`;
-  return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div></div>${ctl}</div>`;
+  return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div></div>${ctl}</div>`;
 }
 const SND={};
 function loadSnd(){ ['p1','p2','sc','nul','next','cd'].forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
@@ -418,8 +418,22 @@ function stLoop(id){
   const now=performance.now(),dt=Math.min(.033,(now-ST.last)/1000||.016);ST.last=now;
   stStep(dt);stDraw(cv);requestAnimationFrame(()=>stLoop(id));
 }
+/* Portrait : l'animation prend toute la place restante entre le score et les boutons (calculé en JS, car Safari gère mal flex + aspect-ratio) */
+function fitStage(){
+  const cv=document.getElementById('stg'); if(!cv) return;
+  cv.style.flex=''; cv.style.width='';
+  if(!matchMedia('(orientation:portrait)').matches||document.querySelector('.arena.pickv')) return;
+  const mid=cv.parentElement; if(!mid||!mid.clientHeight) return;
+  cv.style.flex='none'; cv.style.width='0px';
+  const cs=getComputedStyle(mid),gap=parseFloat(cs.rowGap)||0; let used=0,n=0;
+  for(const c of mid.children){ if(c===cv) continue; const d=getComputedStyle(c); if(d.display==='none') continue; used+=c.offsetHeight+parseFloat(d.marginTop||0)+parseFloat(d.marginBottom||0); n++; }
+  const free=mid.clientHeight-used-gap*n;
+  cv.style.width=Math.max(80,Math.min(mid.clientWidth,Math.floor(free)))+'px';
+}
+addEventListener('resize',()=>{ if(G) fitStage(); });
 function mountStage(){
   const cv=document.getElementById('stg'); if(!cv||!G){ST.loop=0;return;}
+  fitStage();
   const ph=G.phase;
   if(ph==='ready'){ if(ST.mode!=='idle') stInit('idle'); }
   else if(ph==='fight'){ if(ST.mode!=='battle') stInit('battle'); }
@@ -437,11 +451,15 @@ function arena(){
   const last=h?(h.p>=0?`${esc(G.M.names[h.p])} +${h.pts}${h.k?' · '+FL(h.k):''}`:'Round nul'):'';
   const mid={
     ready:`<canvas id="stg"></canvas><div class="mut">Quand vous êtes prêts, appuyez chacun sur <b>Prêt</b> : le 3, 2, 1 part tout seul</div>`,
-    fight:`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div><canvas id="stg"></canvas><button class="chip" onclick="nul()">Round nul</button>`,
-    scored:`<div class="tm">${fmt(G.t)}</div><button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
+    fight:`<canvas id="stg"></canvas><button class="chip" onclick="nul()">Round nul</button>`,
+    scored:`<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
     over:`<div class="win">${winText()}</div>${G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:''}<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="row2"><button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>'}</div>`
   }[G.phase];
-  setOv(`<div class="arena"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${mid}</div>${side(0)}${side(1)}</div>`);
+  /* tableau des scores (affiché en haut quand le téléphone est en portrait) : nom + score de chaque joueur, chrono au milieu */
+  const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small></div>`;
+  const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
+  const sb=`<div class="sb">${sbp(0)}${tmH}${sbp(1)}</div>`;
+  setOv(`<div class="arena${G.phase==='over'?' fin':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${side(0)}${side(1)}</div>`);
   mountStage();
 }
 const cdc=p=>{ const r=cur(p); return `<div class="cdc p${p}" style="--pc:${PCOL[p]}"><div class="cdp"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}</div><div class="cdn"><div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div></div></div>`; };
