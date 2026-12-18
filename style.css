@@ -664,3 +664,6 @@ html.fold .act{bottom:var(--sp-2)}
  .arena.fd .mid>.tm{grid-row:1}.arena.fd .mid>#stg{grid-row:2;flex:none}
  .arena.fd .sbp .sc{font-size:clamp(56px,14vh,110px)}
 }
+
+/* scanner : bouton caméra avant/arrière, aperçu en miroir pour la caméra avant */
+.scw video.mir{transform:scaleX(-1)}.scf{justify-self:center;height:44px;padding:0 var(--sp-4)}

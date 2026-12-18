@@ -48,23 +48,33 @@ function qrBuild(n){
 let SCN=null;
 function scStop(){ if(!SCN) return; clearTimeout(SCN.t); try{ SCN.s&&SCN.s.getTracks().forEach(t=>t.stop()); }catch(e){} SCN=null; }
 async function scOpen(p){
-  scStop(); SCN={p};
+  scStop(); let f='environment'; try{ if(localStorage.getItem('arene_cam')==='user') f='user'; }catch(e){}
+  SCN={p,f};
   shOpen(`<div class="fwrap"><div class="fh"><h2>${LT('Scanner un QR')}</h2><button class="chip sq" onclick="fmClose()" aria-label="Fermer">✕</button></div>
-    <div class="scw"><video id="scv" playsinline muted autoplay></video></div><div class="mut note" id="scm" aria-live="polite">${LT('Vise le QR de ton ami.')}</div></div>`);
+    <div class="scw"><video id="scv" playsinline muted autoplay></video></div><button class="chip scf" id="scf" onclick="scFlip()"></button><div class="mut note" id="scm" aria-live="polite">${LT('Vise le QR de ton ami.')}</div></div>`);
   const m=t=>{ const e=document.getElementById('scm'); if(e) e.textContent=t; };
   if(!(await libLoad('lib/jsQR.js',()=>typeof jsQR==='function'))) return m(LT('Impossible de charger le lecteur de QR (connexion ?).'));
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return m(LT('La caméra n\'est pas disponible ici.'));
-  try{ const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}); if(!SCN){ s.getTracks().forEach(t=>t.stop()); return; } SCN.s=s;
-    const v=document.getElementById('scv'); v.srcObject=s; await v.play(); const cv=document.createElement('canvas'), cx=cv.getContext('2d',{willReadFrequently:true});
-    const tick=()=>{ if(!SCN) return;
+  scGo();
+}
+/* (re)lance la caméra choisie : arrière par défaut, avant sur demande (choix mémorisé) */
+async function scGo(){
+  const S=SCN; if(!S) return; clearTimeout(S.t); try{ S.s&&S.s.getTracks().forEach(t=>t.stop()); }catch(e){} S.s=null;
+  const m=t=>{ const e=document.getElementById('scm'), v=document.getElementById('scv'); if(e) e.textContent=t; return v; };
+  const bf=document.getElementById('scf'); if(bf) bf.textContent='🔄 '+LT(S.f==='user'?'Caméra arrière':'Caméra avant');
+  const v=document.getElementById('scv'); if(v) v.classList.toggle('mir',S.f==='user');
+  try{ const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.f}},audio:false}); if(SCN!==S){ s.getTracks().forEach(t=>t.stop()); return; } S.s=s;
+    v.srcObject=s; await v.play(); const cv=document.createElement('canvas'), cx=cv.getContext('2d',{willReadFrequently:true});
+    const tick=()=>{ if(SCN!==S||S.s!==s) return;
       if(v.videoWidth){ const k=Math.min(1,520/v.videoWidth); cv.width=Math.round(v.videoWidth*k); cv.height=Math.round(v.videoHeight*k); cx.drawImage(v,0,0,cv.width,cv.height);
         const d=cx.getImageData(0,0,cv.width,cv.height), r=jsQR(d.data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
         const mm=r&&r.data&&r.data.match(/#([sr])=([A-Za-z0-9_-]+)/);
-        if(mm){ const p=SCN.p; scStop(); if(mm[1]==='r') rrOpen(mm[2]); else rcOpen(mm[2],p); return; } }
-      SCN.t=setTimeout(tick,120); };
+        if(mm){ const p=S.p; scStop(); if(mm[1]==='r') rrOpen(mm[2]); else rcOpen(mm[2],p); return; } }
+      S.t=setTimeout(tick,120); };
     tick();
   }catch(e){ m(LT('Caméra refusée. Autorise-la dans les réglages de l\'iPhone pour scanner.')); }
 }
+function scFlip(){ if(!SCN) return; SCN.f=SCN.f==='user'?'environment':'user'; try{ localStorage.setItem('arene_cam',SCN.f); }catch(e){} scGo(); }
 /* réception */
 let RC=null;
 function rcOpen(code,p){

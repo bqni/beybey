@@ -92,3 +92,5 @@ Object.assign(I18N.TXT,{"Personnaliser les pièces du blade (CX)":"Customize the
 Object.assign(I18N.TXT,{"Écran plié":"Folded screen","Auto":"Auto","iPhone Duo en pose « ordinateur » : le score et l'animation en haut, les boutons en bas. Auto détecte le pli si l'option Device Posture est activée dans Réglages, Apps, Safari, Avancé, Fonctionnalités. Sinon choisis Activé.":"iPhone Duo in laptop pose: score and animation on top, buttons at the bottom. Auto detects the fold if Device Posture is enabled in Settings, Apps, Safari, Advanced, Feature Flags. Otherwise choose On."});
 
 Object.assign(I18N.TXT,{"Position du pli":"Hinge position","▲ Plus haut":"▲ Higher","▼ Plus bas":"▼ Lower","Si l'animation touche encore la pliure, descends ou monte ce réglage jusqu'à ce que ce soit pile. Toucher la valeur remet à 0.":"If the animation still touches the hinge, move this setting until it fits. Tap the value to reset to 0."});
+
+Object.assign(I18N.TXT,{"Caméra avant":"Front camera","Caméra arrière":"Rear camera"});
