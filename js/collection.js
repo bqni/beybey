@@ -246,7 +246,7 @@ function backupImport(inp,done){
     }catch(e){ for(const id of wrote){ try{ await idbDel('photos',id); }catch(x){} } bkMsg('L\'import a échoué : rien n\'a été modifié.'); } inp.value=''; };
   r.readAsText(f);
 }
-function setTab(t){ const f=document.getElementById('fm'); if(f&&f.classList.contains('wtabs')) fmClose(); st.tab=t; draw(); window.scrollTo(0,0); }
+function setTab(t){ const f=document.getElementById('fm'); if(f&&(f.classList.contains('wtabs')||document.documentElement.classList.contains('fold'))) fmClose(); st.tab=t; draw(); window.scrollTo(0,0); document.body.scrollTop=0; }
 
 function partItems(){
   const P=x=>PH[x.n]||{};
