@@ -70,10 +70,15 @@ let RC=null;
 function rcOpen(code,p){
   let d; try{ d=JSON.parse(b64d(code)); }catch(e){ return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de Beybey.')); }
   if(!d||typeof d!=='object') return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de Beybey.'));
-  if(sid(d.i)&&(p===-1||!(Array.isArray(d.t)&&d.t.length))) return frRecv(d);
+  if(sid(d.i)&&(p===-1||!(Array.isArray(d.t)&&d.t.length))){
+    /* scanné depuis le menu Match : le nom de l'ami s'écrit directement dans la case du joueur */
+    if((p===0||p===1)&&sid(d.i)!==PRF.id&&ss(d.n,20).trim()){ fUpsert(sid(d.i),ss(d.n,20).trim(),stClean(d.st),avOk(d.a)); rcWho(p,ss(d.n,20).trim(),sid(d.i)); fmClose(); if(st.tab!=='match') setTab('match'); else drawMatch(); return; }
+    return frRecv(d);
+  }
   let slots; try{ slots=(Array.isArray(d.t)?d.t:[]).slice(0,3).map(descSlot); }catch(e){ slots=[]; }
   if(!slots.length||slots.some(x=>!x)) return shMsg(LT('QR non reconnu'),LT('Une pièce de cette toupie est absente de ton catalogue.'));
   const from=ss(d.n,20).trim()||LT('Invité'); RC={from,slots,p,id:sid(d.i),st:stClean(d.st),av:avOk(d.a)};
+  if((p===0||p===1)&&ss(d.n,20).trim()&&sid(d.i)!==PRF.id){ rcWho(p,from,RC.id); if(st.tab==='match') drawMatch(); }
   const rows=slots.map(sl=>{ const r=resolve(sl); return `<div class="rcr">${img(r.img,'sm')}<div><b>${esc(r.name)}</b><div class="mut">${r.w} g</div></div></div>`; }).join('');
   shOpen(`<div class="fwrap"><div class="fh"><h2>${slots.length>1?LT('Deck reçu'):LT('Toupie reçue')}</h2><button class="chip sq" onclick="fmClose()" aria-label="Fermer">✕</button></div>
     <div class="fhelp">${LT('De')} <b>${esc(from)}</b></div><div class="rcl">${rows}</div>
@@ -100,6 +105,7 @@ function frRecv(d){
     <div class="fact"><button class="go sm" onclick="frOpen('${id}')">${LT('Voir la fiche')}</button><button class="chip" onclick="fmClose()">${LT('Fermer')}</button></div></div>`);
   if(st.tab==='opts'||st.tab==='amis') draw(); else if(st.tab==='match') drawMatch();
 }
+function rcWho(p,nm,id){ const M=st.m; M.names[p]=nm; M.ids[p]=id||''; if(p===0) M.me=false; }
 function rcPlay(){
   const p=RC.p===undefined?1:RC.p, M=st.m; if(RC.slots.length>1) M.mode='tournoi';
   const n=M.mode==='tournoi'?3:1;

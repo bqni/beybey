@@ -617,8 +617,8 @@ button,.chip,.cso,.csb,label,select,input{touch-action:manipulation;-webkit-tap-
 }
 
 /* Écran plié (iPhone Duo en pose « ordinateur ») : moitié haute = score + animation, moitié basse = boutons, le pli au milieu */
-html.fold{--hn:24px}
-.arena.fd{--pT:calc(var(--sp-3) + env(safe-area-inset-top,0px));--pB:var(--sp-3);height:100%;min-height:0;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) calc(50% + (var(--pT) - var(--pB))/2 - var(--hn)/2);grid-template-areas:"h h" "m m" "a b";column-gap:var(--sp-3);row-gap:0;padding-bottom:0;align-content:stretch}
+html.fold{--hn:32px}
+.arena.fd{--pT:calc(var(--sp-3) + env(safe-area-inset-top,0px));--pB:var(--sp-3);height:100%;min-height:0;max-width:none;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) calc(var(--hb,calc(50% + (var(--pT) + var(--pB))/2)) - var(--pB) - var(--hn)/2);grid-template-areas:"h h" "m m" "a b";column-gap:var(--sp-3);row-gap:0;padding-bottom:0;align-content:stretch}
 .arena.fd .ahd{padding-bottom:var(--sp-1)}
 .arena.fd .mid{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--sp-2);width:100%;padding-bottom:var(--hn)}
 .arena.fd .sb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:var(--sp-3);width:100%;flex:none}
