@@ -667,3 +667,13 @@ html.fold .act{bottom:var(--sp-2)}
 
 /* scanner : bouton caméra avant/arrière, aperçu en miroir pour la caméra avant */
 .scw video.mir{transform:scaleX(-1)}.scf{justify-self:center;height:44px;padding:0 var(--sp-4)}
+
+/* ===== Compteurs RPM ===== */
+.rpmc{margin:0 var(--sp-4) var(--sp-3);display:grid;gap:var(--sp-2)}
+#rpml{display:grid;gap:var(--sp-2)}
+.rpmr{display:flex;align-items:center;gap:var(--sp-3);border-left:3px solid var(--pc);padding-left:var(--sp-3)}
+.rpmr .grow{display:grid;flex:1;min-width:0;text-align:left}.rpmr b{color:var(--pc)}.rpmr span{font-size:var(--fs-sm);color:var(--text-2)}.rpmr .rpme{color:var(--text)}
+.rpmr .chip,.rpmc .rpms{min-height:44px}
+.rpm{display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:1.1}
+.rpm b{font:var(--fw-bold) var(--fs-xl) var(--font);color:var(--pc);font-variant-numeric:tabular-nums}
+.rpm small{font-size:10px;letter-spacing:.12em;color:var(--text-2)}

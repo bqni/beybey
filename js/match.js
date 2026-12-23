@@ -107,7 +107,7 @@ function matchUI(){
   const rules=`<div class="rules"><label>Premier à<select onchange="mSet('target',+this.value)">${opt([3,4,5,7,10].map(v=>[v,v+' points']),M.target)}</select></label><label>Série<select onchange="mSet('bo',+this.value)">${opt([[1,'Match unique'],[3,'BO3'],[5,'BO5'],[7,'BO7']],M.bo||1)}</select></label></div>`;
   const note=M.mode==='tournoi'?'<div class="mut note">3 toupies par joueur, une par round, chacune une seule fois. Fin après 3 rounds ou au score.</div>':'';
   const players=[0,1].map(p=>`<div class="pcard p${p}" style="--pc:${PCOL[p]}"><input class="nm" value="${esc(M.names[p])}" oninput="mName(${p},this.value)" aria-label="Nom du joueur ${p+1}">${p===0?'<div class="menote" id="meNote">'+meNoteHTML()+'</div>':'<div class="menote" id="fnote1">'+frChip(1)+'</div>'}${Array.from({length:n},(_,s)=>slotUI(p,s)).join('')}<div class="pqr"><button class="chip" onclick="scOpen(${p})">Scanner</button><button class="chip" onclick="qrSlots(${p})">Partager</button></div></div>`).join('');
-  return '<div class="top">'+modes+rules+'</div>'+note+'<div class="pls">'+players+'</div>'+(slotsOk()?'':`<div class="mut note nsl">Ajoute une toupie à chaque emplacement pour lancer le match.</div>`)+`<div class="act"><button class="go" onclick="startMatch()" ${slotsOk()?'':'disabled'}>Lancer le match</button></div>`+histUI(M.mode);
+  return '<div class="top">'+modes+rules+'</div>'+note+'<div class="pls">'+players+'</div>'+rpmCard()+(slotsOk()?'':`<div class="mut note nsl">Ajoute une toupie à chaque emplacement pour lancer le match.</div>`)+`<div class="act"><button class="go" onclick="startMatch()" ${slotsOk()?'':'disabled'}>Lancer le match</button></div>`+histUI(M.mode);
 }
 
 const fmt=ms=>{const t=Math.floor(ms/100),s=Math.floor(t/10);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+(t%10);};
@@ -164,7 +164,7 @@ function side(p){
   const r=cur(p),on=G.phase==='fight',rd=G.phase==='ready';
   const ctl=rd?`<button class="rdy ${G.ready[p]?'on':''}" onclick="setReady(${p})">Prêt<i>${G.ready[p]?' ✓':''}</i></button>`
     :`<div class="pts">${FIN.map(([k,n])=>`<button ${on?'':'disabled'} onclick="score(${p},${n},'${k}')"><span>${FL(k)}</span><b>+${n}</b></button>`).join('')}</div>`;
-  return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div></div>${ctl}</div>`;
+  return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div>${rd?'':rpmTag(p)}</div>${ctl}</div>`;
 }
 const SND={};
 function loadSnd(){ ['p1','p2','sc','nul','next','cd'].forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
@@ -456,7 +456,8 @@ function arena(){
     over:`<div class="win">${winText()}</div>${G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:''}<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="row2"><button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>'}</div>`
   }[G.phase];
   /* tableau des scores (affiché en haut quand le téléphone est en portrait) : nom + score de chaque joueur, chrono au milieu */
-  const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small></div>`;
+  const shown=G.phase!=='ready';
+  const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small>${shown?rpmTag(p):''}</div>`;
   const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
   const sb=`<div class="sb">${sbp(0)}${tmH}${sbp(1)}</div>`;
   setOv(`<div class="arena${G.phase==='over'?' fin':''}${document.documentElement.classList.contains('fold')?' fd':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${side(0)}${side(1)}</div>`);
@@ -465,13 +466,13 @@ function arena(){
 const cdc=p=>{ const r=cur(p); return `<div class="cdc p${p}" style="--pc:${PCOL[p]}"><div class="cdp"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}</div><div class="cdn"><div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div></div></div>`; };
 async function launch(){
   if(!G||G.phase!=='ready') return;
-  const id=++run; G.phase='count';
+  const id=++run; G.phase='count'; rpmReset();
   if(G.tour) G.cur.forEach((s,p)=>{ if(!G.used[p].includes(s)) G.used[p].push(s); });
   setOv('<div class="cd" id="cd" onclick="cancelCount()"><div class="rays"></div><div class="flash"></div><div class="cdw">'+cdc(0)+'<div class="ringw"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rd" cx="50" cy="50" r="49.5"/><circle class="rt" cx="50" cy="50" r="46"/><circle class="rg" id="rg" cx="50" cy="50" r="46" pathLength="100"/></svg><div id="big"></div></div><div class="cdvs">VS</div>'+cdc(1)+'</div><div class="lines"><i></i><i></i></div></div>');
   const big=document.getElementById('big'), cd=document.getElementById('cd'), rg=document.getElementById('rg');
   const words=LANG==='fr'?['','un','deux','trois']:['','one','two','three'],SL=LANG==='fr'?'fr-FR':'en-US';
   const show=n=>{ big.className=''; big.textContent=n; cd.classList.remove('fl'); void cd.offsetWidth; cd.classList.add('fl'); buzz(60); };
-  const hyper=()=>{ big.className='txt'; big.textContent=LANG==='fr'?'Hyper vitesse':'Let it rip!'; cd.classList.remove('fl'); void cd.offsetWidth; cd.classList.add('hv'); buzz([200,60,200]); };
+  const hyper=()=>{ big.className='txt'; big.textContent=LANG==='fr'?'Hyper vitesse':'Let it rip!'; cd.classList.remove('fl'); void cd.offsetWidth; cd.classList.add('hv'); buzz([200,60,200]); rpmGo(); };
   if(st.son&&SND.cd){
     /* le son dit « 3, 2, 1, Hyper vitesse » : les flashs suivent les mots (temps en secondes) */
     const T=LANG==='fr'?[[3,.1],[2,1.1],[1,1.9]]:[[3,.1],[2,1.2],[1,2.0]],HV=LANG==='fr'?2.7:3.3,END=4.4;
