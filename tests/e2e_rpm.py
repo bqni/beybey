@@ -129,6 +129,19 @@ with sync_playwright() as p:
     pg = setup(b, 'on', nobt=True)
     check('Safari' in pg.locator('#rpmc').inner_text() and pg.locator('#rpmc [data-co]').count() == 0, 'sans Bluetooth : explication, pas de bouton mort')
 
+    # Dans l'appli iPhone, le Bluetooth passe par window.BeybeyNatif (dépôt beybey-ios)
+    pg = setup(b, 'on', nobt=True)
+    pg.evaluate("""() => { window.__n=[]; window.BeybeyNatif={ ouvrirBoitier: async o => { if((o.pris||[]).includes('X')) throw new Error('doublon');
+        window.__n.push(o); return { id:'X', write: b => window.__n.push(b), close: () => {} }; } }; rpmPaint(); }""")
+    pg.locator('#rpmc [data-co="0"]').click(); pg.wait_for_timeout(200)
+    check(pg.locator('#rpmc [data-off="0"]').count() == 1 and pg.evaluate("window.__n[1]") == 0x51, 'appli iPhone : connexion par le Bluetooth natif')
+    pg.evaluate("h => window.__n[0].onBytes(Uint8Array.from(h.match(/../g), x => parseInt(x, 16)))", V['un']['status'])
+    check('80' in pg.locator('#rpmc').inner_text(), 'appli iPhone : les paquets sont lus')
+    pg.locator('#rpmc [data-co="1"]').click(); pg.wait_for_timeout(200)
+    check('déjà pris' in pg.locator('#rpmc').inner_text(), 'appli iPhone : un boîtier ne sert pas deux joueurs')
+    pg.evaluate("window.__n[0].onLost()")
+    check('Reconnecter' in pg.locator('#rpmc').inner_text(), 'appli iPhone : coupure signalée')
+
     pg = setup(b, 'demo', lang='en')
     check('Connect' in pg.locator('#rpmc').inner_text() and 'Connecter' not in pg.locator('#rpmc').inner_text(), 'traduit en anglais')
     b.close()

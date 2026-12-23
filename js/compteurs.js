@@ -11,6 +11,12 @@ function rpmSet(v){
 }
 
 /* ---- Liaison : un objet {write(octet), close(), shoot()} ---- */
+/* dans l'appli iPhone, window.BeybeyNatif (dépôt beybey-ios) remplace le Bluetooth du navigateur */
+async function rpmOpenNatif(S,onBytes,onLost){
+  const pris=RPM.filter(o=>o!==S&&o.dev).map(o=>o.dev.id);
+  const l=await window.BeybeyNatif.ouvrirBoitier({service:BBP.SERVICE,write:BBP.WRITE,notify:BBP.NOTIFY,id:S.dev&&S.dev.id,pris,onBytes,onLost});
+  S.dev={id:l.id}; return l;
+}
 async function rpmOpenBle(S,onBytes,onLost){
   const d=S.dev||await navigator.bluetooth.requestDevice({filters:[{services:[BBP.SERVICE]}]});
   if(RPM.some(o=>o!==S&&o.dev&&o.dev.id===d.id)) throw new Error('doublon');
@@ -48,7 +54,7 @@ async function rpmConnect(p){
   try{
     /* les paquets reçus avant la fin de l'ouverture sont gardés puis rejoués */
     const avant=[]; let pret=false;
-    const opened=RPMM==='demo'?rpmOpenDemo(S,b=>pret?recu(b):avant.push(b)):await rpmOpenBle(S,b=>pret?recu(b):avant.push(b),()=>perdu());
+    const opened=RPMM==='demo'?rpmOpenDemo(S,b=>pret?recu(b):avant.push(b)):await (window.BeybeyNatif?rpmOpenNatif:rpmOpenBle)(S,b=>pret?recu(b):avant.push(b),()=>perdu());
     if(S.tracker!==essai){ opened.close(); return; }   // abandonné entre-temps
     link=S.link=opened; S.state='on'; pret=true; avant.forEach(recu);
     link.write(BBP.CMD_STATUS); rpmPaint();
@@ -56,7 +62,7 @@ async function rpmConnect(p){
     if(S.tracker!==essai) return;
     const doublon=e&&e.message==='doublon', annule=e&&e.name==='NotFoundError'&&!S.dev;
     S.msg=annule?'':doublon?LT('Ce boîtier est déjà pris par l\'autre joueur.'):LT('Connexion impossible. Allume le boîtier et réessaie.');
-    if(S.dev&&S.dev.gatt.connected) S.dev.gatt.disconnect();
+    if(S.dev&&S.dev.gatt&&S.dev.gatt.connected) S.dev.gatt.disconnect();
     S.dev=null; S.state='off'; rpmPaint();   // le prochain essai rouvre la liste des appareils
   }
 }
@@ -74,7 +80,7 @@ function rpmTag(p){
   return `<div class="rpm"><b data-rpm="${p}">${RPM[p].round||'—'}</b><small>RPM</small></div>`;
 }
 function rpmRows(){
-  if(RPMM==='on'&&!navigator.bluetooth) return `<div class="mut note">${LT('Ce navigateur ne sait pas utiliser le Bluetooth. Sur iPhone, Safari ne le permet pas : il faut une extension comme WebBLE, ou la future appli.')}</div>`;
+  if(RPMM==='on'&&!navigator.bluetooth&&!window.BeybeyNatif) return `<div class="mut note">${LT('Ce navigateur ne sait pas utiliser le Bluetooth. Sur iPhone, Safari ne le permet pas : il faut une extension comme WebBLE, ou la future appli.')}</div>`;
   const rows=[0,1].map(p=>{ const S=RPM[p];
     const info=S.state==='on'?[LT('Connecté'),S.battery===null?'':S.battery+' %',S.last?LT('dernier tir')+' '+S.last+' RPM':''].filter(Boolean).join(' · ')
       :S.state==='wait'?LT('Connexion…'):S.state==='lost'?LT('Boîtier coupé'):LT('Pas de boîtier');
