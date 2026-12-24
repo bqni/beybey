@@ -76,7 +76,8 @@ async function vidCam(){
     s.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{ if(VID.stream!==s) return;
       /* l'enregistrement du score incrusté filme le canevas, qui ne s'arrête pas seul : on range le clip tout de suite */
       if(VID.rec) vidRecStop();
-      VID.stream=null; if(VID.src) VID.src.srcObject=null;
+      /* tout couper, micro compris : sinon il reste ouvert après le match */
+      vidCamOff();
       if(G&&G.phase!=='count') arena();
       if(G&&VCFG.on&&!VID.retry){ VID.retry=1; setTimeout(()=>{ if(G&&VCFG.on&&!VID.stream&&document.visibilityState==='visible') vidCam(); },1200); } }));
     if(G&&G.phase!=='count') arena();
@@ -99,7 +100,7 @@ function vidCamOff(){
 /* l'iPhone coupe la caméra quand l'appli passe en arrière-plan : on la relance au retour */
 function vidRevive(){
   if(!G||!VCFG.on) return;
-  if(VID.stream&&VID.stream.getVideoTracks().every(t=>t.readyState==='ended')) VID.stream=null;
+  if(VID.stream&&VID.stream.getVideoTracks().every(t=>t.readyState==='ended')) vidCamOff();
   if(!VID.stream) vidCam();
 }
 
