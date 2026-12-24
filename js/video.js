@@ -7,12 +7,12 @@
    Photos : une web app ne peut pas écrire seule dans l'app Photos ; le bouton « Photos » ouvre la feuille
    de partage d'iOS, où « Enregistrer la vidéo » range le clip dans Photos. */
 
-const VKEY={on:'arene_vid',cam:'arene_vcam',camx:'arene_vcamx',mic:'arene_vmic',q:'arene_vq',inc:'arene_vinc'};
-const VCFG={on:true,cam:'user',camx:'environment',mic:true,q:1080,inc:true};
+const VKEY={on:'arene_vid',cam:'arene_vcam',camx:'arene_vcamx',mic:'arene_vmic',q:'arene_vq',inc:'arene_vinc',fps:'arene_vfps'};
+const VCFG={on:true,cam:'user',camx:'environment',mic:true,q:1080,inc:true,fps:60};
 function vidCfgLoad(){
   const g=(k,d)=>{ try{ const v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } };
   VCFG.on=g(VKEY.on,'1')==='1'; VCFG.cam=g(VKEY.cam,'user')==='environment'?'environment':'user'; VCFG.camx=g(VKEY.camx,'environment')==='user'?'user':'environment';
-  VCFG.mic=g(VKEY.mic,'1')==='1'; VCFG.q=g(VKEY.q,'1080')==='720'?720:1080; VCFG.inc=g(VKEY.inc,'1')==='1';
+  VCFG.mic=g(VKEY.mic,'1')==='1'; VCFG.q=g(VKEY.q,'1080')==='720'?720:1080; VCFG.inc=g(VKEY.inc,'1')==='1'; VCFG.fps=g(VKEY.fps,'60')==='30'?30:60;
 }
 vidCfgLoad();
 const VTAIL=2000, VMAX=180000, VCOL=['#39ff8c','#ff2d95'];
@@ -65,7 +65,7 @@ async function vidCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ vidToast('La caméra n\'est pas disponible ici : les rounds ne seront pas filmés.'); return; }
   VID.asking=true;
   const W=VCFG.q===720?1280:1920, H=VCFG.q===720?720:1080;
-  const face=vFace(), v={facingMode:{ideal:face},width:{ideal:W},height:{ideal:H},frameRate:{ideal:30}};
+  const face=vFace(), v={facingMode:{ideal:face},width:{ideal:W},height:{ideal:H},frameRate:{ideal:VCFG.fps}};
   try{
     let s;
     try{ s=await navigator.mediaDevices.getUserMedia({video:v,audio:VCFG.mic}); }
@@ -121,6 +121,9 @@ function vThumb(src,w,h){
 function vSnap(){ const v=vSrcEl(); return v&&v.videoWidth&&v.readyState>=2?vThumb(v,v.videoWidth,v.videoHeight):''; }
 
 /* ----- enregistrement ----- */
+/* deux fois plus d'images : un peu plus de débit ; l'intervalle laisse de la marge au rythme de l'écran */
+const vDebit=b=>VCFG.fps===60?b*1.5:b;
+const vPas=()=>VCFG.fps===60?13:30;
 function vidMime(){
   if(typeof MediaRecorder==='undefined') return null;
   const L=['video/mp4;codecs="avc1.640028,mp4a.40.2"','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
@@ -140,7 +143,7 @@ function vidRecStart(){
   let stream=VID.stream;
   if(VCFG.inc){ const cs=vidCanvasStream(); if(cs) stream=cs; }
   const inc=stream!==VID.stream?1:0;
-  const opt={videoBitsPerSecond:VCFG.q===720?3500000:6000000}; if(VID.stream.getAudioTracks().length) opt.audioBitsPerSecond=128000; if(mime) opt.mimeType=mime;
+  const opt={videoBitsPerSecond:vDebit(VCFG.q===720?3500000:6000000)}; if(VID.stream.getAudioTracks().length) opt.audioBitsPerSecond=128000; if(mime) opt.mimeType=mime;
   let r; try{ r=new MediaRecorder(stream,opt); }catch(e){ try{ r=new MediaRecorder(stream); }catch(e2){ vidCanvasStop(); vidToast('Impossible de lancer l\'enregistrement.'); return; } }
   const rec={r,chunks:[],mime:r.mimeType||mime||'video/mp4',t0:Date.now(),t1:0,mk:VID.mk,stopping:false,meta:null,th:'',disc:false,done:false,inc};
   r.ondataavailable=e=>{ if(e.data&&e.data.size) rec.chunks.push(e.data); };
@@ -193,9 +196,9 @@ function vidCanvasStream(){
     const cv=VID.cv||(VID.cv=document.createElement('canvas')); if(!cv.captureStream) return null;
     cv.width=src.videoWidth; cv.height=src.videoHeight;
     const cx=cv.getContext('2d'); vidCanvasStop();
-    let last=0; const loop=t=>{ if(!VID.raf) return; if(t-last>=30){ last=t; vidDraw(cx,cv,vSrcEl()); } VID.raf=requestAnimationFrame(loop); };
+    let last=0; const loop=t=>{ if(!VID.raf) return; if(t-last>=vPas()){ last=t; vidDraw(cx,cv,vSrcEl()); } VID.raf=requestAnimationFrame(loop); };
     vidDraw(cx,cv,src); VID.raf=requestAnimationFrame(loop);
-    const s=cv.captureStream(30); VID.stream.getAudioTracks().forEach(t=>s.addTrack(t)); VID.cs=s;
+    const s=cv.captureStream(VCFG.fps); VID.stream.getAudioTracks().forEach(t=>s.addTrack(t)); VID.cs=s;
     return s;
   }catch(e){ vidCanvasStop(); return null; }
 }
@@ -479,14 +482,14 @@ async function vHlRun(h,unlock){
     w=Math.max(2,Math.round(w*k/2)*2); hh=Math.max(2,Math.round(hh*k/2)*2);
     h.cv.width=w; h.cv.height=hh;
     vHlDraw(h);
-    const cs=h.cv.captureStream(30); if(h.dst) h.dst.stream.getAudioTracks().forEach(t=>cs.addTrack(t)); h.cs=cs;
-    const mime=vidMime(), opt={videoBitsPerSecond:Math.max(w,hh)>1300?6000000:3500000}; if(h.dst) opt.audioBitsPerSecond=128000; if(mime) opt.mimeType=mime;
+    const cs=h.cv.captureStream(VCFG.fps); if(h.dst) h.dst.stream.getAudioTracks().forEach(t=>cs.addTrack(t)); h.cs=cs;
+    const mime=vidMime(), opt={videoBitsPerSecond:vDebit(Math.max(w,hh)>1300?6000000:3500000)}; if(h.dst) opt.audioBitsPerSecond=128000; if(mime) opt.mimeType=mime;
     let r; try{ r=new MediaRecorder(cs,opt); }catch(e){ r=new MediaRecorder(cs); }
     h.rec=r; h.mime=r.mimeType||mime||'video/mp4';
     r.ondataavailable=ev=>{ if(ev.data&&ev.data.size) h.chunks.push(ev.data); };
     const stopped=new Promise(res=>{ r.onstop=res; });
     r.start(1000); h.t0=Date.now();
-    const loop=t=>{ if(VHL!==h) return; if(h.mode==='seg'&&h.segEnd&&h.v.currentTime>=h.seg.end-.02){ const f=h.segEnd; h.segEnd=null; vHlDraw(h); f(); } if(t-h.last>=30){ h.last=t; vHlDraw(h); } if(t-h.uiT>=250){ h.uiT=t; vHlUi(h); } h.raf=requestAnimationFrame(loop); };
+    const loop=t=>{ if(VHL!==h) return; if(h.mode==='seg'&&h.segEnd&&h.v.currentTime>=h.seg.end-.02){ const f=h.segEnd; h.segEnd=null; vHlDraw(h); f(); } if(t-h.last>=vPas()){ h.last=t; vHlDraw(h); } if(t-h.uiT>=250){ h.uiT=t; vHlUi(h); } h.raf=requestAnimationFrame(loop); };
     h.raf=requestAnimationFrame(loop);
     for(let i=0;i<h.L.length&&!h.stop;i++) await vHlSeg(h,i);
     if(h.stop) return;
@@ -627,6 +630,7 @@ function vidOptsUI(){
     +(VCFG.on?(isDuo()?'<div class="op2"><div><div class="optl">Caméra, grand écran</div>'+seg('cam',[['user','Avant'],['environment','Arrière']],VCFG.cam)+'</div><div><div class="optl">Caméra, écran extérieur</div>'+seg('camx',[['user','Avant'],['environment','Arrière']],VCFG.camx)+'</div></div>'
       :'<div class="optl">Caméra</div>'+seg('camx',[['user','Avant'],['environment','Arrière']],VCFG.camx))
       +'<div class="op2"><div><div class="optl">Son de la vidéo</div>'+seg('mic',[['1','Micro'],['0','Muet']],VCFG.mic?'1':'0')+'</div><div><div class="optl">Qualité</div>'+seg('q',[['720','720p'],['1080','1080p']],VCFG.q)+'</div></div>'
+      +'<div class="optl">Images par seconde</div>'+seg('fps',[['30','30'],['60','60']],VCFG.fps)
       +'<div class="optl">Infos sur la vidéo</div>'+seg('inc',[['1','Oui'],['0','Non']],VCFG.inc?'1':'0'):'')
     +'<div class="mut note">La caméra filme chaque round, du 3, 2, 1 jusqu\'à 2 secondes après le point, puis le ralenti passe à l\'écran. <b>Infos sur la vidéo</b> : les pseudos, les toupies et le score sont incrustés pendant le round, puis le finish en grand à la fin (aussi dans Photos). Pour le mettre dans l\'app Photos : touche <b>Photos</b>, puis « Enregistrer la vidéo ».'+(isDuo()?' Grand écran : Avant = la caméra de l\'écran intérieur, face aux joueurs. Écran extérieur : Arrière = la caméra principale, la meilleure ; l\'appli change de caméra toute seule quand tu plies ou déplies le téléphone, entre deux rounds.':'')+'</div>'
     +'<div class="frame"><button onclick="vidGallery()"><span>Mes vidéos</span><small id="vcount"></small></button></div>';

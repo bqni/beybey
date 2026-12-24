@@ -108,6 +108,33 @@ with sync_playwright() as p:
             check(pg.evaluate("getComputedStyle(document.querySelector('.ntb li, .ntb p')).userSelect") == 'none', 'appli : un appui long ne sélectionne pas le texte')
             check(pg.evaluate("(()=>{ const i=document.createElement('input'); document.body.appendChild(i); return getComputedStyle(i).userSelect; })()") != 'none', 'appli : les champs de saisie restent modifiables')
         pg.context.close()
+    # 60 images/s par défaut, 30 au choix ; mises à jour dans les Options
+    pg = setup(b, False, True)
+    pg.add_init_script("""window.__fps=[]; const g=MediaDevices.prototype.getUserMedia; MediaDevices.prototype.getUserMedia=function(c){ window.__fps.push(c.video.frameRate.ideal); return g.call(this,c); };
+      const cs=HTMLCanvasElement.prototype.captureStream; window.__cs=[]; HTMLCanvasElement.prototype.captureStream=function(f){ window.__cs.push(f); return cs.call(this,f); };
+      window.__maj=[]; window.BeybeyNatif={maj:{web:1798138950, chercher:async f=>{ window.__maj.push(['chercher',!!f]); return window.__rep||'a-jour'; }, installer:async()=>{ window.__maj.push(['installer']); return true; }}};""")
+    pg.reload(wait_until='networkidle')
+    for choix, attendu in ((None, 60), ('30', 30)):
+        if choix: pg.evaluate("vidSet('fps','30')")
+        pg.evaluate("""() => { window.__fps=[]; window.__cs=[]; const t={mode:'stock',src:'own',stock:0,blade:0,ratchet:0,bit:0,cg:-1,cb:'',cr:'',ci:''};
+          st.m.mode='simple'; st.m.p[0][0]={...t}; st.m.p[1][0]={...t}; st.tab='match'; draw(); startMatch(); }""")
+        pg.wait_for_timeout(1200)
+        pg.locator('.side.p0 .rdy').click(); pg.locator('.side.p1 .rdy').click(); attendre(pg, "G.phase==='fight'"); pg.wait_for_timeout(500)
+        v = pg.evaluate('[window.__fps.at(-1), window.__cs.at(-1)]')
+        check(v == [attendu, attendu], f'vidéo à {attendu} images/s (caméra et enregistrement : {v})')
+        pg.evaluate('stopMatch()')
+    pg.evaluate(OPTS)
+    check(pg.locator('button:has-text("Chercher une mise à jour")').count() == 1, 'appli : bouton de mise à jour dans les Options')
+    pg.locator('button:has-text("Chercher une mise à jour")').click(); pg.wait_for_timeout(400)
+    check('à jour' in pg.evaluate("document.getElementById('majinfo')?.textContent||''"), 'appli : « à jour » affiché')
+    pg.evaluate("window.__rep='prete'"); pg.locator('button:has-text("Chercher une mise à jour")').click(); pg.wait_for_timeout(400)
+    pg.locator('button:has-text("Installer maintenant")').click(); pg.wait_for_timeout(300)
+    check(pg.evaluate('window.__maj') == [['chercher', True], ['chercher', True], ['installer']], 'appli : chercher puis installer')
+    check(pg.evaluate("typeof window.startMatch==='function' && !!document.querySelector('#tabs button')"), 'appli : le signal « tout va bien » a ses repères')
+    pg.context.close()
+    pg = setup(b, False, False); pg.evaluate(OPTS)
+    check(pg.locator('button:has-text("mise à jour")').count() == 0, 'site : pas de bouton de mise à jour')
+    pg.context.close()
     ctx = b.new_context(viewport={'width': 700, 'height': 780}, has_touch=True, is_mobile=True, service_workers='block', locale='fr-FR')
     ctx.add_init_script("localStorage.setItem('arene_lang','fr');")
     pg = ctx.new_page(); pg.goto(URL, wait_until='networkidle')
