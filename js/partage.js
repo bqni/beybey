@@ -38,7 +38,7 @@ async function qrShow(list){
     <div class="rcl">${rows}</div>
     <div class="fact"><button class="chip" onclick="qrSend()">${LT('Envoyer le lien')}</button><button class="chip" onclick="fmClose()">${LT('Fermer')}</button></div></div>`);
 }
-function qrSend(){ try{ if(navigator.share){ navigator.share({title:'Beybey',url:QRU}).catch(()=>{}); return; } navigator.clipboard.writeText(QRU).then(()=>shMsg(LT('Lien copié'),LT('Colle-le dans un message.'))); }catch(e){} }
+function qrSend(){ try{ if(navigator.share){ navigator.share({title:'Beybey',url:QRU}).catch(()=>{}); return; } navigator.clipboard.writeText(QRU).then(()=>shMsg(LT('Lien copié'),LT('Colle-le dans un message.'))).catch(()=>shMsg(LT('Lien'),esc(QRU))); }catch(e){} }
 function qrSlots(p){ const n=st.m.mode==='tournoi'?3:1; qrShow([...Array(n).keys()].map(k=>slotDesc(st.m.p[p][k]))); }
 function qrBuild(n){
   const L=bdLists(),B=BD[n],b=L.bl[B[0]],r=b&&!b.integ?L.ra[B[1]]:null,t=L.bi[B[2]]; if(!b||!t) return;
