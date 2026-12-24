@@ -81,7 +81,7 @@ async function vidCam(){
       if(G&&VCFG.on&&!VID.retry){ VID.retry=1; setTimeout(()=>{ if(G&&VCFG.on&&!VID.stream&&document.visibilityState==='visible') vidCam(); },1200); } }));
     if(G&&G.phase!=='count') arena();
   }catch(e){
-    vidToast(e&&e.name==='NotAllowedError'?'Caméra refusée : autorise-la dans Réglages, Apps, Safari, Caméra pour filmer les rounds.':'Caméra indisponible : les rounds ne seront pas filmés.');
+    vidToast(e&&e.name==='NotAllowedError'?(window.BeybeyNatif?'Caméra refusée : autorise-la dans Réglages, Apps, Beybey pour filmer les rounds.':'Caméra refusée : autorise-la dans Réglages, Apps, Safari, Caméra pour filmer les rounds.'):'Caméra indisponible : les rounds ne seront pas filmés.');
   }finally{ VID.asking=false; }
 }
 /* écran plié ou déplié pendant le match : on passe à la caméra de cet écran, entre deux rounds */
@@ -104,8 +104,10 @@ function vidRevive(){
 }
 
 /* ----- écran allumé pendant le match ----- */
-async function wakeOn(){ try{ if('wakeLock' in navigator&&!VID.wake){ const w=await navigator.wakeLock.request('screen'); VID.wake=w; w.addEventListener('release',()=>{ if(VID.wake===w) VID.wake=null; }); } }catch(e){} }
-function wakeOff(){ const w=VID.wake; VID.wake=null; try{ w&&w.release(); }catch(e){} }
+/* dans l'appli iPhone, on le demande aussi au téléphone lui-même (pratique sur un trépied) */
+const ecranNatif=o=>{ try{ window.BeybeyNatif&&window.BeybeyNatif.ecranAllume&&window.BeybeyNatif.ecranAllume(o); }catch(e){} };
+async function wakeOn(){ ecranNatif(true); try{ if('wakeLock' in navigator&&!VID.wake){ const w=await navigator.wakeLock.request('screen'); VID.wake=w; w.addEventListener('release',()=>{ if(VID.wake===w) VID.wake=null; }); } }catch(e){} }
+function wakeOff(){ ecranNatif(false); const w=VID.wake; VID.wake=null; try{ w&&w.release(); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&G){ wakeOn(); vidRevive(); } });
 
 /* image de la caméra : l'aperçu visible de l'arène s'il tourne (iOS peut mettre en pause une vidéo cachée), sinon la vidéo cachée */
