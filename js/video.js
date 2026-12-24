@@ -622,10 +622,11 @@ function vidOptsUI(){
   const seg=(k,list,cur)=>'<div class="frame">'+list.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" onclick="vidSet('${k}','${v}')"><span>${l}</span></button>`).join('')+'</div>';
   setTimeout(vidCount,0);
   return '<div class="optl">Vidéo des rounds</div>'+seg('on',[['1','Activée'],['0','Désactivée']],VCFG.on?'1':'0')
-    +(VCFG.on?'<div class="op2"><div><div class="optl">Caméra, grand écran</div>'+seg('cam',[['user','Avant'],['environment','Arrière']],VCFG.cam)+'</div><div><div class="optl">Caméra, écran extérieur</div>'+seg('camx',[['user','Avant'],['environment','Arrière']],VCFG.camx)+'</div></div>'
+    +(VCFG.on?(isDuo()?'<div class="op2"><div><div class="optl">Caméra, grand écran</div>'+seg('cam',[['user','Avant'],['environment','Arrière']],VCFG.cam)+'</div><div><div class="optl">Caméra, écran extérieur</div>'+seg('camx',[['user','Avant'],['environment','Arrière']],VCFG.camx)+'</div></div>'
+      :'<div class="optl">Caméra</div>'+seg('camx',[['user','Avant'],['environment','Arrière']],VCFG.camx))
       +'<div class="op2"><div><div class="optl">Son de la vidéo</div>'+seg('mic',[['1','Micro'],['0','Muet']],VCFG.mic?'1':'0')+'</div><div><div class="optl">Qualité</div>'+seg('q',[['720','720p'],['1080','1080p']],VCFG.q)+'</div></div>'
       +'<div class="optl">Infos sur la vidéo</div>'+seg('inc',[['1','Oui'],['0','Non']],VCFG.inc?'1':'0'):'')
-    +'<div class="mut note">La caméra filme chaque round, du 3, 2, 1 jusqu\'à 2 secondes après le point, puis le ralenti passe à l\'écran. <b>Infos sur la vidéo</b> : les pseudos, les toupies et le score sont incrustés pendant le round, puis le finish en grand à la fin (aussi dans Photos). Pour le mettre dans l\'app Photos : touche <b>Photos</b>, puis « Enregistrer la vidéo ». Grand écran : Avant = la caméra de l\'écran intérieur, face aux joueurs. Écran extérieur : Arrière = la caméra principale, la meilleure ; l\'appli change de caméra toute seule quand tu plies ou déplies le téléphone, entre deux rounds.</div>'
+    +'<div class="mut note">La caméra filme chaque round, du 3, 2, 1 jusqu\'à 2 secondes après le point, puis le ralenti passe à l\'écran. <b>Infos sur la vidéo</b> : les pseudos, les toupies et le score sont incrustés pendant le round, puis le finish en grand à la fin (aussi dans Photos). Pour le mettre dans l\'app Photos : touche <b>Photos</b>, puis « Enregistrer la vidéo ».'+(isDuo()?' Grand écran : Avant = la caméra de l\'écran intérieur, face aux joueurs. Écran extérieur : Arrière = la caméra principale, la meilleure ; l\'appli change de caméra toute seule quand tu plies ou déplies le téléphone, entre deux rounds.':'')+'</div>'
     +'<div class="frame"><button onclick="vidGallery()"><span>Mes vidéos</span><small id="vcount"></small></button></div>';
 }
 async function vidCount(){ const e=document.getElementById('vcount'); if(!e) return; try{ const n=await vCnt(); e.textContent=n?String(n):''; }catch(x){} }
@@ -645,7 +646,7 @@ function vidToggle(){
 /* raccourcis sur l'écran Match */
 function vidMatchChips(){
   const pf=typeof PLI!=='undefined'?PLI:'auto';
-  return `<div class="vmc"><button class="chip ${VCFG.on?'on':''}" onclick="vidSet('on','${VCFG.on?'0':'1'}')">Caméra : ${VCFG.on?'oui':'non'}</button><button class="chip" onclick="vidGallery()">Mes vidéos</button><button class="chip ${pf==='on'?'on':''}" onclick="pliSet('${pf==='on'?'auto':'on'}')">Arène posée : ${pf==='on'?'oui':'auto'}</button></div>`;
+  return `<div class="vmc"><button class="chip ${VCFG.on?'on':''}" onclick="vidSet('on','${VCFG.on?'0':'1'}')">Caméra : ${VCFG.on?'oui':'non'}</button><button class="chip" onclick="vidGallery()">Mes vidéos</button>${isDuo()?`<button class="chip ${pf==='on'?'on':''}" onclick="pliSet('${pf==='on'?'auto':'on'}')">Arène posée : ${pf==='on'?'oui':'auto'}</button>`:''}</div>`;
 }
 
 /* ----- début et fin de match ----- */

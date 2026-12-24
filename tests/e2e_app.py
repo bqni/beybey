@@ -57,11 +57,37 @@ with sync_playwright() as p:
         if SHOTS: pg.screenshot(path=str(SHOTS / f'combat-{int(video)}.png'))
         if video:
             check(pg.evaluate('window.__txt.length>0'), 'RPM écrits sur la vidéo')
+            check(pg.locator('#dimv').count() == 0, 'pas de voile sombre pendant le round filmé')
             pg.evaluate("score(0,1,'Spin')")
             check(attendre(pg, '!!VID.last && VID.last.size>0', 8000), 'le round filmé est enregistré')
             if SHOTS: pg.wait_for_timeout(800); pg.screenshot(path=str(SHOTS / 'ralenti.png'))
         check(not pg.errors, f'{nom} : aucune erreur ' + str(pg.errors))
         pg.context.close()
+
+    # réglages : rien d'inutile sur un iPhone normal, les réglages Duo seulement sur un Duo
+    OPTS = "(st.tab='opts', draw(), document.getElementById('main').innerText)"
+    for natif in (True, False):
+        pg = setup(b, natif, True); t = pg.evaluate(OPTS).lower()
+        qui = 'appli' if natif else 'site'
+        check(('zoom de la page' in t) != natif, f'{qui} : réglage zoom seulement sur le site')
+        check(("installer l'appli" in t) != natif, f'{qui} : notice d\'installation seulement sur le site')
+        check('filtre sombre' not in t and 'assombrit' not in t, f'{qui} : plus de filtre sombre')
+        check('arène posée' not in t and 'écran extérieur' not in t and 'position du pli' not in t, f'{qui} : iPhone normal, aucun réglage Duo')
+        check('version v35' in t and 'fenêtre' not in t, f'{qui} : la version seule, sans la ligne technique')
+        check(t.count('avant\narrière') == 1 and 'compteurs rpm' in t, f'{qui} : un seul choix de caméra, option RPM présente')
+        pg.evaluate("vidSet('camx','user')")
+        check(pg.evaluate("vFace()") == 'user', f'{qui} : le choix de caméra est bien utilisé')
+        pg.evaluate("st.tab='match'; draw()")
+        check('posée' not in pg.evaluate("document.querySelector('.vmc').innerText").lower(), f'{qui} : pas de raccourci Arène posée')
+        pg.context.close()
+    ctx = b.new_context(viewport={'width': 700, 'height': 780}, has_touch=True, is_mobile=True, service_workers='block', locale='fr-FR')
+    ctx.add_init_script("localStorage.setItem('arene_lang','fr');")
+    pg = ctx.new_page(); pg.goto(URL, wait_until='networkidle')
+    t = pg.evaluate(OPTS).lower()
+    check('arène posée' in t and 'écran extérieur' in t, 'iPhone Duo déplié : réglages Duo visibles')
+    pg.set_viewport_size({'width': 393, 'height': 852}); pg.reload(wait_until='networkidle')
+    check('arène posée' in pg.evaluate(OPTS).lower(), 'iPhone Duo refermé : réglages Duo gardés')
+    ctx.close()
     b.close()
 print('ÉCHECS : ' + str(fails) if fails else 'tout passe')
 sys.exit(1 if fails else 0)
