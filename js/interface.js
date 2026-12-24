@@ -80,9 +80,10 @@ const NOTICE=[
 ];
 function ntToggle(i){ const e=document.getElementById('nt'+i); if(!e) return; const o=e.classList.toggle('open'); e.querySelector('.nth').setAttribute('aria-expanded',o); }
 /* la notice sans ce qui ne sert pas ici : installation (dans l'appli), pli (hors iPhone Duo) */
+if(window.BeybeyNatif) document.documentElement.classList.add('natif');
 function noticeList(){
   return NOTICE.filter(([t])=>!(window.BeybeyNatif&&/^Installer/.test(t))).map(([t,b])=>isDuo()||!/iPhone Duo/.test(t)?[t,b]
-    :['Vidéo des rounds',b.split(/(?=<p>)/).slice(2).filter(p=>!/écran extérieur/.test(p)).join('')]);
+    :['Vidéo des rounds',b.split(/(?=<p>)/).slice(2).filter(p=>!/écran extérieur/.test(p)).join('')]).map(([t,b])=>[t,appliTxt(b)]);
 }
 function noticeUI(){ return '<div class="optl">Notice</div><div class="nts">'+noticeList().map(([t,b],i)=>`<div class="ntc" id="nt${i}"><button class="nth" onclick="ntToggle(${i})" aria-expanded="false"><span>${t}</span><i aria-hidden="true">+</i></button><div class="ntb">${b}</div></div>`).join('')+'</div>'; }
 function optSet(k,v){ if(k==='lang'){ setLang(v); return; } if(k==='theme') setTheme(v); else setBg(v); draw(); }

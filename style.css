@@ -818,3 +818,7 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .arena.fd.fdv.fdn{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"h . n n" "m . a b"}
 .arena.fd.fdv .nulb{align-items:center;padding:0}
 .arena.fd.fdv .nulb .chip{height:40px}
+
+/* appli iPhone : un appui long ne sélectionne pas l'écran (les champs de saisie restent normaux) */
+html.natif body,html.natif body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.natif body input,html.natif body textarea{-webkit-user-select:text;user-select:text}

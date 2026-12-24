@@ -67,7 +67,7 @@ draw();
 
 /* ===== Rappel de sauvegarde après un ajout ===== */
 function rmShow(msg){ if(document.getElementById('rm')) return; const e=document.createElement('div'); e.id='rm'; e.setAttribute('role','status');
-  e.innerHTML='<div>'+(msg||'<b>Toupie enregistrée.</b> Pense à faire une sauvegarde : Options, puis Exporter. Sans ça, tu peux tout perdre si le navigateur nettoie ses données.')+'</div><div class="fact"><button class="go sm" onclick="rmClose();setTab(\'opts\')">Aller à la sauvegarde</button><button class="chip" onclick="rmClose()">Plus tard</button></div>'; document.body.appendChild(e); }
+  e.innerHTML='<div>'+(msg||appliTxt('<b>Toupie enregistrée.</b> Pense à faire une sauvegarde : Options, puis Exporter. Sans ça, tu peux tout perdre si le navigateur nettoie ses données.'))+'</div><div class="fact"><button class="go sm" onclick="rmClose();setTab(\'opts\')">Aller à la sauvegarde</button><button class="chip" onclick="rmClose()">Plus tard</button></div>'; document.body.appendChild(e); }
 function rmClose(){ const e=document.getElementById('rm'); if(e) e.remove(); }
 try{ const lb=+localStorage.getItem('arene_lastbk')||0, sh=+localStorage.getItem('arene_bkrem')||0, now=Date.now();
   if(lb&&now-lb>30*864e5&&now-sh>3*864e5&&(CUSTOM.length||hLoad().length)){ localStorage.setItem('arene_bkrem',String(now)); setTimeout(()=>rmShow('<b>Ça fait plus de 30 jours</b> que tu n\'as pas sauvegardé. Fais un export dans Options pour ne rien perdre.'),1200); } }catch(e){}

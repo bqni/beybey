@@ -29,6 +29,17 @@ Object.assign(I18N.TXT,{"Simple":"Single","bientôt":"soon"});
 Object.assign(I18N.TXT,{"Global":"All","Vider tout l'historique ?":"Clear the whole history?","Date inconnue":"Unknown date","Ouvrir":"Open","Mon QR":"My QR","Ma fiche ami":"My friend card","Ami ajouté":"Friend added","Voir la fiche":"View card","Sa fiche est mise à jour.":"Their card was updated.","Il est dans ta liste d'amis. Tu peux lui ajouter une note.":"They are in your friends list. You can add a note.","C'est ta propre fiche.":"That is your own card.","Ajoute ton nom dans Profil pour partager ta fiche.":"Add your name in Profile to share your card.","Ton ami ouvre Beybey, va dans Amis (depuis l\'accueil) et touche Scanner. Il reçoit ton nom et tes stats.":"Your friend opens Beybey, goes to Friends (from the home screen) and taps Scan. They get your name and stats.","Scanne le QR d'un pote pour l'ajouter ici.":"Scan a friend's QR to add them here.","matchs":"matches","victoires":"wins"});
 function LT(s){ return LANG==='fr'?s:(window.LTR?window.LTR(s):(I18N.TXT[s]||s)); }
 function setLang(l){ try{ localStorage.setItem('arene_lang',l); }catch(e){} location.reload(); }
+/* appli iPhone : pas de navigateur ni d'icône Safari, les phrases qui en parlent sont remplacées [fr, fr appli, en, en appli] */
+var APPLI=[
+  ["Tes toupies et tes photos sont gardées dans le navigateur, elles peuvent disparaître s'il nettoie ses données.","Tes toupies et tes photos ne sont que dans l'appli : si tu la supprimes, elles partent avec.",
+   "Your beys and photos are kept in the browser and can disappear if it clears its data.","Your beys and photos only live in the app: delete it and they go with it."],
+  ["Sur iPhone, Safari et l'icône de l'écran d'accueil ne partagent rien : joue toujours depuis l'icône.","L'appli et le site ne partagent rien : pour passer tes données de l'un à l'autre, Exporter puis Importer.",
+   "On iPhone, Safari and the Home Screen icon share nothing: always play from the icon.","The app and the website share nothing: to move your data from one to the other, Export then Import."],
+  ["surtout avant de vider les données du navigateur.","et toujours avant de supprimer l'appli.","especially before clearing browser data.","and always before deleting the app."],
+  ["Sans ça, tu peux tout perdre si le navigateur nettoie ses données.","Sans ça, tu perds tout si tu supprimes l'appli.","Otherwise you could lose everything if the browser clears its data.","Otherwise you lose everything if you delete the app."]
+];
+function appliTxt(s,en){ if(!window.BeybeyNatif) return s; return APPLI.reduce(function(t,p){ return t.split(p[en?2:0]).join(p[en?3:1]); },s); }
+for(var k in I18N.HTML){ var k2=appliTxt(k); if(k2!==k) I18N.HTML[k2]=appliTxt(I18N.HTML[k],true); }
 (function(){
   if(LANG==='fr') return;
   var TX=I18N.TXT,HT=I18N.HTML,AT=I18N.ATTR;

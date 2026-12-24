@@ -97,6 +97,17 @@ with sync_playwright() as p:
     h = pg.evaluate("""[...document.querySelectorAll('a')].find(a=>/CREDITS/.test(a.getAttribute('href')))?.getAttribute('href')||''""")
     check(h.startswith('https://'), f'appli : le lien Crédits ouvre Safari ({h})')
     pg.context.close()
+    # finitions : rien ne parle de navigateur dans l'appli, et un appui long ne sélectionne pas l'écran
+    for lang, interdit, attendu in (('fr', ('navigateur', 'safari'), 'supprimer'), ('en', ('browser', 'safari', 'navigateur'), 'delet')):
+        pg = setup(b, True, False); pg.add_init_script(f"localStorage.setItem('arene_lang','{lang}');"); pg.reload(wait_until='networkidle')
+        pg.evaluate("st.tab='opts'; draw(); document.querySelectorAll('.ntc').forEach((e,i)=>ntToggle(i)); rmShow()"); pg.wait_for_timeout(400)
+        txt = pg.evaluate("document.body.textContent").lower()
+        vu = pg.evaluate("[...document.querySelectorAll('.nts, #rm')].map(e=>e.textContent).join(' ')").lower()
+        check(not any(m in vu for m in interdit) and attendu in vu, f'appli ({lang}) : notices et rappel parlent de l\'appli ' + str([m for m in interdit if m in vu]))
+        if lang == 'fr':
+            check(pg.evaluate("getComputedStyle(document.querySelector('.ntb li, .ntb p')).userSelect") == 'none', 'appli : un appui long ne sélectionne pas le texte')
+            check(pg.evaluate("(()=>{ const i=document.createElement('input'); document.body.appendChild(i); return getComputedStyle(i).userSelect; })()") != 'none', 'appli : les champs de saisie restent modifiables')
+        pg.context.close()
     ctx = b.new_context(viewport={'width': 700, 'height': 780}, has_touch=True, is_mobile=True, service_workers='block', locale='fr-FR')
     ctx.add_init_script("localStorage.setItem('arene_lang','fr');")
     pg = ctx.new_page(); pg.goto(URL, wait_until='networkidle')
