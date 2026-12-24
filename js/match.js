@@ -107,7 +107,7 @@ function matchUI(){
   const rules=`<div class="rules"><label>Premier à<select onchange="mSet('target',+this.value)">${opt([3,4,5,7,10].map(v=>[v,v+' points']),M.target)}</select></label><label>Série<select onchange="mSet('bo',+this.value)">${opt([[1,'Match unique'],[3,'BO3'],[5,'BO5'],[7,'BO7']],M.bo||1)}</select></label></div>`;
   const note=M.mode==='tournoi'?'<div class="mut note">3 toupies par joueur, une par round, chacune une seule fois. Fin après 3 rounds ou au score.</div>':'';
   const players=[0,1].map(p=>`<div class="pcard p${p}" style="--pc:${PCOL[p]}"><input class="nm" value="${esc(M.names[p])}" oninput="mName(${p},this.value)" aria-label="Nom du joueur ${p+1}">${p===0?'<div class="menote" id="meNote">'+meNoteHTML()+'</div>':'<div class="menote" id="fnote1">'+frChip(1)+'</div>'}${Array.from({length:n},(_,s)=>slotUI(p,s)).join('')}<div class="pqr"><button class="chip" onclick="scOpen(${p})">Scanner</button><button class="chip" onclick="qrSlots(${p})">Partager</button></div></div>`).join('');
-  return '<div class="top">'+modes+rules+'</div>'+note+'<div class="pls">'+players+'</div>'+rpmCard()+(slotsOk()?'':`<div class="mut note nsl">Ajoute une toupie à chaque emplacement pour lancer le match.</div>`)+`<div class="act"><button class="go" onclick="startMatch()" ${slotsOk()?'':'disabled'}>Lancer le match</button></div>`+histUI(M.mode);
+  return '<div class="top">'+modes+rules+(typeof vidMatchChips==='function'?vidMatchChips():'')+'</div>'+note+'<div class="pls">'+players+'</div>'+rpmCard()+(slotsOk()?'':`<div class="mut note nsl">Ajoute une toupie à chaque emplacement pour lancer le match.</div>`)+`<div class="act"><button class="go" onclick="startMatch()" ${slotsOk()?'':'disabled'}>Lancer le match</button></div>`+histUI(M.mode);
 }
 
 const fmt=ms=>{const t=Math.floor(ms/100),s=Math.floor(t/10);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+(t%10);};
@@ -125,12 +125,15 @@ function startMatch(){
   stopTimer(); run++;
   G={M,tour,bo:M.bo||1,wins:[0,0],mn:1,cw:-1,sw:-1,round:1,score:[0,0],hist:[],used:[[],[]],cur:[0,0],pick:[null,null],t:0,t0:0,
      max:tour?Math.min(3,M.rounds||3):M.rounds,phase:tour?'pick':'ready',ready:[false,false]};
-  document.getElementById('ov').classList.add('show'); arena(); goLandscape();
+  document.getElementById('ov').classList.add('show'); rpmAuto(); arena(); goLandscape();
+  if(typeof vidMatchStart==='function') vidMatchStart();
 }
 function goLandscape(){
+  if(window.BeybeyNatif) return;   /* appli iPhone : déjà plein écran */
   try{
     const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen;
-    const lock=()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+    /* Beybey : pas de rotation forcée sur le grand écran de l'iPhone Duo (portrait plié ou paysage, au choix de l'utilisateur) */
+    const lock=()=>{ if(typeof arenaSplit==='function'&&arenaSplit()) return; try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
     if(f){ const p=f.call(d); if(p&&p.then) p.then(lock).catch(lock); else lock(); } else lock();
   }catch(e){}
 }
@@ -145,30 +148,43 @@ function askQuit(){
   const t=LT('Quitter ?'); b.classList.add('ask'); b.textContent=t;
   setTimeout(()=>{ if(Date.now()-QT>=3400){ QT=0; if(b.isConnected){ b.classList.remove('ask'); b.textContent='✕'; } } },3500);
 }
-function stopMatch(){ leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); }
+function stopMatch(){ if(typeof dimOff==='function') dimOff(); if(typeof vidMatchStop==='function') vidMatchStop(); leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); if(typeof UPDP!=='undefined'&&UPDP){ UPDP=false; setTimeout(updShow,600); } }
 function pickSlot(p,s){ G.pick[p]=s; arena(); }
 function confirmPick(){ G.cur=[G.pick[0],G.pick[1]]; G.ready=[false,false]; G.phase='ready'; arena(); }
 
 function pickUI(){
   const imgp=r=>img(r.img,'sm');
-  const col=p=>`<div class="pk s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm">${esc(G.M.names[p])}</div>`+[0,1,2].map(s=>{
+  const col=p=>`<div class="pk s${SP(p)} p${SP(p)}" style="--pc:${PCOL[p]}"><div class="pnm">${esc(G.M.names[p])}</div>`+[0,1,2].map(s=>{
     const r=resolve(G.M.p[p][s]),u=G.used[p].includes(s);
     return `<button class="pks ${G.pick[p]===s?'on':''}" ${u?'disabled':''} onclick="pickSlot(${p},${s})">${imgp(r)}<span><b>${esc(r.blade)}</b><small>${u?'Déjà utilisée':esc(r.name)}</small></span></button>`;
   }).join('')+'</div>';
   const ok=G.pick[0]!==null&&G.pick[1]!==null;
-  setOv(`<div class="arena pickv"><div class="ahd">${xbtn}<span>Round ${G.round}</span><span></span></div><div class="mid mut">Chaque joueur choisit sa toupie pour ce round</div>${col(0)}${col(1)}<div class="foot"><button class="go" ${ok?'':'disabled'} onclick="confirmPick()">Valider</button></div></div>`);
+  /* Beybey : écran coupé au pli, la caméra en haut (ou à gauche) et le choix des toupies en bas (ou à droite) */
+  const sp=typeof arenaSplit==='function'?arenaSplit():'', fd=!!sp, STG=fd&&typeof vidStage==='function'?vidStage():'';
+  const foot=`<div class="foot"><button class="go" ${ok?'':'disabled'} onclick="confirmPick()">Valider</button></div>`;
+  setOv(`<div class="arena pickv${fd?' fd':''}${sp==='v'?' fdv':''}"><div class="ahd"><div class="ahr">${swBtn()}${typeof vidCamBtn==='function'?vidCamBtn():''}${xbtn}</div><span>Round ${G.round}</span><span></span></div><div class="mid mut">${STG}<div>Chaque joueur choisit sa toupie pour ce round</div></div>${fd?`<div class="pkb">${col(LP())}${col(1-LP())}${foot}</div>`:col(LP())+col(1-LP())+foot}</div>`);
+  if(fd&&typeof vidMount==='function') vidMount();
 }
+/* Beybey : côtés des joueurs inversables (⇄), selon où chacun est assis. Le joueur 1 reste le joueur 1 (scores, historique) :
+   seule sa place à l'écran change. SP(p) = côté du joueur p (0 gauche, 1 droite). */
+let SWP=false; try{ SWP=localStorage.getItem('arene_swap')==='1'; }catch(e){}
+const SP=p=>SWP?1-p:p, LP=()=>SWP?1:0;
+function swapSides(){ SWP=!SWP; try{ if(SWP) localStorage.setItem('arene_swap','1'); else localStorage.removeItem('arene_swap'); }catch(e){} buzz(20); if(G&&G.phase!=='count') arena(); }
+function swBtn(){ return `<button class="chip vsw${SWP?' on':''}" onclick="swapSides()" aria-pressed="${SWP}" aria-label="Échanger les côtés des joueurs (gauche et droite)" title="Échanger les côtés"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/></svg></button>`; }
 const FIN=[['Spin',1],['Over',2],['Burst',2],['Xtreme',3]];
 const FL=k=>k?k+' Finish':'';
 function side(p){
   const r=cur(p),on=G.phase==='fight',rd=G.phase==='ready';
   const ctl=rd?`<button class="rdy ${G.ready[p]?'on':''}" onclick="setReady(${p})">Prêt<i>${G.ready[p]?' ✓':''}</i></button>`
     :`<div class="pts">${FIN.map(([k,n])=>`<button ${on?'':'disabled'} onclick="score(${p},${n},'${k}')"><span>${FL(k)}</span><b>+${n}</b></button>`).join('')}</div>`;
-  return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div>${rd?'':rpmTag(p)}</div>${ctl}</div>`;
+  return `<div class="side s${SP(p)} p${SP(p)}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div>${rd?'':rpmTag(p)}</div>${ctl}</div>`;
 }
 const SND={};
-function loadSnd(){ ['p1','p2','sc','nul','next','cd'].forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
-function playSnd(k){ if(!st.son||!SND[k]) return; try{ SND[k].currentTime=0; const r=SND[k].play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+/* sons de Beybey (sons/) ; si un fichier manque, bip de synthèse à la place */
+const SONS=['p1','p2','sc','nul','next','cd'];
+const SND_BIP={p1:[880,.12],p2:[990,.12],sc:[1320,.22,.45],nul:[330,.3],next:[740,.14]};
+function loadSnd(){ SONS.forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
+function playSnd(k){ if(!st.son) return; if(!SND[k]){ const b=SND_BIP[k]; if(b) beep(b[0],b[1],b[2]); return; } try{ SND[k].currentTime=0; const r=SND[k].play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
 loadSnd();
 function setReady(p){
   if(!G||G.phase!=='ready') return;
@@ -422,18 +438,20 @@ function stLoop(id){
 function fitStage(){
   const cv=document.getElementById('stg'); if(!cv) return;
   cv.style.flex=''; cv.style.width='';
-  if(!(matchMedia('(orientation:portrait)').matches||document.documentElement.classList.contains('fold'))||document.querySelector('.arena.pickv')) return;
+  if(!(matchMedia('(orientation:portrait)').matches||document.documentElement.classList.contains('fold')||document.querySelector('.arena.fd'))||document.querySelector('.arena.pickv')) return;
   const mid=cv.parentElement; if(!mid||!mid.clientHeight) return;
   cv.style.flex='none'; cv.style.width='0px';
   const cs=getComputedStyle(mid),gap=parseFloat(cs.rowGap)||0; let used=0,n=0;
   for(const c of mid.children){ if(c===cv) continue; const d=getComputedStyle(c); if(d.display==='none') continue; used+=c.offsetHeight+parseFloat(d.marginTop||0)+parseFloat(d.marginBottom||0); n++; }
-  const free=mid.clientHeight-used-gap*n;
+  const free=mid.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0)-used-gap*n;
   cv.style.width=Math.max(80,Math.min(mid.clientWidth,Math.floor(free)))+'px';
 }
 addEventListener('resize',()=>{ if(G) fitStage(); });
+const stRO=window.ResizeObserver?new ResizeObserver(()=>{ if(G) fitStage(); }):null;
 function mountStage(){
   const cv=document.getElementById('stg'); if(!cv||!G){ST.loop=0;return;}
   fitStage();
+  if(stRO){ stRO.disconnect(); stRO.observe(cv.parentElement); }
   const ph=G.phase;
   if(ph==='ready'){ if(ST.mode!=='idle') stInit('idle'); }
   else if(ph==='fight'){ if(ST.mode!=='battle') stInit('battle'); }
@@ -449,24 +467,42 @@ function arena(){
   if(G.phase==='pick') return pickUI();
   const h=G.hist[G.hist.length-1];
   const last=h?(h.p>=0?`${esc(G.M.names[h.p])} +${h.pts}${h.k?' · '+FL(h.k):''}`:'Round nul'):'';
-  const mid={
-    ready:`<canvas id="stg"></canvas><div class="mut">Quand vous êtes prêts, appuyez chacun sur <b>Prêt</b> : le 3, 2, 1 part tout seul</div>`,
-    fight:`<canvas id="stg"></canvas><button class="chip" onclick="nul()">Round nul</button>`,
-    scored:`<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
-    over:`<div class="win">${winText()}</div>${G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:''}<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="row2"><button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>'}</div>`
+  /* Beybey : la caméra (ou le ralenti du round) prend la place de l'animation quand la vidéo est activée */
+  const STG=(typeof vidStage==='function'&&vidStage())||'<canvas id="stg"></canvas>';
+  const VCH=typeof vidChips==='function'?vidChips():'';
+  const sp=typeof arenaSplit==='function'?arenaSplit():(document.documentElement.classList.contains('fold')?'h':''), fd=!!sp;
+  const goOver=G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>';
+  const serie=G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:'';
+  /* arène posée : en fin de round, l'écran du haut affiche, les boutons passent dans la moitié basse */
+  const bot=fd&&(G.phase==='scored'||G.phase==='over');
+  const mid=bot?{
+    scored:`${STG}<div class="bn2">${last}</div>`,
+    over:`<div class="win">${winText()}</div>${serie}${STG}`
+  }[G.phase]:{
+    ready:`${STG}<div class="mut">Quand vous êtes prêts, appuyez chacun sur <b>Prêt</b> : le 3, 2, 1 part tout seul</div>`,
+    fight:fd?STG:`${STG}<button class="chip" onclick="nul()">Round nul</button>`,
+    scored:`<button class="chip" onclick="undo()">Annuler</button>${STG}<div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
+    over:`<div class="win">${winText()}</div>${serie}<button class="chip" onclick="undo()">Annuler</button>${STG}<div class="row2">${VCH}<button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${goOver}</div>`
   }[G.phase];
+  const botH=!bot?'':G.phase==='scored'
+    ?`<div class="bot"><button class="go" onclick="nextRound()">Round suivant</button><div class="bot2"><button class="chip" onclick="undo()">Annuler le point</button>${VCH}</div></div>`
+    :`<div class="bot">${goOver.replace('go sm','go')}<div class="bot2"><button class="chip" onclick="undo()">Annuler</button><button class="chip" onclick="rsShow()">Partager</button>${VCH}<button class="chip" onclick="stopMatch()">Fermer</button></div></div>`;
   /* tableau des scores (affiché en haut quand le téléphone est en portrait) : nom + score de chaque joueur, chrono au milieu */
   const shown=G.phase!=='ready';
-  const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small>${shown?rpmTag(p):''}</div>`;
+  const sbp=p=>`<div class="sbp p${SP(p)}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small>${shown?rpmTag(p):''}</div>`;
   const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
-  const sb=`<div class="sb">${sbp(0)}${tmH}${sbp(1)}</div>`;
-  setOv(`<div class="arena${G.phase==='over'?' fin':''}${document.documentElement.classList.contains('fold')?' fd':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${side(0)}${side(1)}</div>`);
+  const sb=`<div class="sb">${sbp(LP())}${tmH}${sbp(1-LP())}</div>`;
+  /* arène coupée : pendant le combat, Round nul passe de l'autre côté du pli, au-dessus des finishs */
+  const nulB=fd&&G.phase==='fight';
+  setOv(`<div class="arena${G.phase==='over'?' fin':''}${fd?' fd':''}${sp==='v'?' fdv':''}${nulB?' fdn':''}"><div class="ahd"><div class="ahr">${swBtn()}${typeof vidCamBtn==='function'?vidCamBtn():''}${xbtn}</div><span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${nulB?'<div class="nulb"><button class="chip" onclick="nul()">Round nul</button></div>':''}${bot?botH:side(LP())+side(1-LP())}</div>`);
   mountStage();
+  if(typeof vidMount==='function') vidMount();
 }
-const cdc=p=>{ const r=cur(p); return `<div class="cdc p${p}" style="--pc:${PCOL[p]}"><div class="cdp"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}</div><div class="cdn"><div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div></div></div>`; };
+const cdc=p=>{ const r=cur(p); return `<div class="cdc p${SP(p)}" style="--pc:${PCOL[p]}"><div class="cdp"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}</div><div class="cdn"><div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div></div></div>`; };
 async function launch(){
   if(!G||G.phase!=='ready') return;
   const id=++run; G.phase='count'; rpmReset();
+  if(typeof vidRecStart==='function') vidRecStart();
   if(G.tour) G.cur.forEach((s,p)=>{ if(!G.used[p].includes(s)) G.used[p].push(s); });
   setOv('<div class="cd" id="cd" onclick="cancelCount()"><div class="rays"></div><div class="flash"></div><div class="cdw">'+cdc(0)+'<div class="ringw"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rd" cx="50" cy="50" r="49.5"/><circle class="rt" cx="50" cy="50" r="46"/><circle class="rg" id="rg" cx="50" cy="50" r="46" pathLength="100"/></svg><div id="big"></div></div><div class="cdvs">VS</div>'+cdc(1)+'</div><div class="lines"><i></i><i></i></div></div>');
   const big=document.getElementById('big'), cd=document.getElementById('cd'), rg=document.getElementById('rg');
@@ -493,10 +529,12 @@ async function launch(){
   }
   if(id!==run||!G) return;
   G.phase='fight'; G.t0=Date.now(); arena(); startTimer();
+  if(typeof dimOn==='function') dimOn();
 }
 function cancelCount(){
   if(!G||G.phase!=='count') return;
-  run++; try{ speechSynthesis.cancel(); }catch(e){} try{ SND.cd.pause(); }catch(e){}
+  run++; try{ speechSynthesis.cancel(); }catch(e){} try{ SND.cd&&SND.cd.pause(); }catch(e){}
+  if(typeof vidRecCancel==='function') vidRecCancel();
   if(G.tour) G.cur.forEach((s,p)=>{ const i=G.used[p].lastIndexOf(s); if(i>=0) G.used[p].splice(i,1); });
   G.ready=[false,false]; G.phase='ready'; arena();
 }

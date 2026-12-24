@@ -71,10 +71,13 @@ function rpmDrop(p){ const S=RPM[p]; if(S.link) S.link.close(); Object.assign(S,
 function rpmSwap(){ RPM.reverse(); rpmPaint(); }
 
 /* ---- Appelés par le match ---- */
+function rpmAuto(){ if(RPMM==='demo') [0,1].forEach(p=>{ if(RPM[p].state==='off') rpmConnect(p); }); }
 function rpmReset(){ RPM.forEach(S=>S.round=null); }
 function rpmGo(){ if(RPMM!=='demo') return; const id=run; RPM.forEach(S=>{ if(S.link&&S.link.shoot) setTimeout(()=>{ if(id===run&&S.link) S.link.shoot(Math.round(5000+Math.random()*6000)); },250+Math.random()*350); }); }
 
 /* ---- Affichage ---- */
+/* texte à incruster sur la vidéo : tir du round en cours, '' s'il n'y en a pas */
+function rpmVideo(){ return [0,1].map(p=>RPMM!=='off'&&RPM[p].round?RPM[p].round+' RPM':''); }
 function rpmTag(p){
   if(RPMM==='off'||!RPM.some(S=>S.state!=='off')) return '';
   return `<div class="rpm"><b data-rpm="${p}">${RPM[p].round||'—'}</b><small>RPM</small></div>`;

@@ -239,3 +239,5 @@ jsQR · Apache License 2.0
 --- Compteurs RPM (js/bbp.js) ---
 Format des paquets Bluetooth d'après SpinLite (licence MIT, mirkio90, github.com/mirkio90/spinlite)
 et open-beybattle-pass (licence MIT, outsmartchad). Aucun code recopié tel quel.
+
+Vidéo des rounds, highlight et arène posée : repris de BeyBeyDuo (github.com/sashimhdy/beybeyduo), la version faite avec un ami, même licence.

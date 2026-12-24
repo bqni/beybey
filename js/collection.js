@@ -78,7 +78,6 @@ function cpSel(){
     p.innerHTML=x?((y.im?`<img src="${y.im}" alt="" loading="lazy">`:'<span class="cpn"></span>')+(y.w?`<small>${y.w} g</small>`:'')):''; });
   cpCx(); cpCxT();
 }
-const CXW=n=>typeof PHLC==='undefined'?0:1;
 function cxPre(name){ // pièces probables d'un blade CX d'après son nom
   const tk=String(name).replace(/([a-z])([A-Z])/g,'$1 $2').split(/\s+/), AL={Brave:'Courage',Bucks:'Stag',Antlers:'Antler'}, t2=tk.map(x=>AL[x]||x);
   const lc=t2.find(x=>PHLC[x])||'', mb=t2.find(x=>PHMB[x]&&x!==lc)||'', l2=t2[t2.length-1], f4=!!(l2.length===2&&PHOV[l2[0]]&&PHAB[l2[1]]);
@@ -416,7 +415,7 @@ function buildUI(){
     return `<div class="cr"><b class="${ca}">${f(x)}</b><span>${lab}${d?`<small>${d>0?'+':''}${d} pour ${esc(b.nm)}</small>`:''}</span><b class="${cb}">${f(y)}</b></div>`;
   };
   const rows=[row('Poids',a.w,b.w,true,' g'),...(a.S[0]+a.S[1]+a.S[2]+b.S[0]+b.S[1]+b.S[2]>0?[row('Attaque',a.S[0],b.S[0],true),row('Défense',a.S[1],b.S[1],true),row('Stamina',a.S[2],b.S[2],true)]:[]),row('Hauteur',a.h,b.h,false),row('Dash',a.dash,b.dash,true),row('Burst',a.burst,b.burst,true)].join('');
-  return a.html+b.html+`<div class="pcard cmp"><div class="sl">Comparatif</div><div class="ch"><span style="color:var(--pa)">${esc(a.nm)}</span><span style="color:var(--pink)">${esc(b.nm)}</span></div>${rows}</div>`
+  return '<div class="bdw">'+a.html+b.html+'</div>'+`<div class="pcard cmp"><div class="sl">Comparatif</div><div class="ch"><span style="color:var(--pa)">${esc(a.nm)}</span><span style="color:var(--pink)">${esc(b.nm)}</span></div>${rows}</div>`
     +`<div class="bfw"><button class="go" onclick="bfAsk()">Lancer un combat : ${esc(a.nm)} contre ${esc(b.nm)}</button><div class="mut note bfl">Attaque, Défense et Stamina n'apparaissent que si tu les as saisies : elles sont au dos des boîtes, à recopier à la main dans la fiche de la toupie (Modifier). <a href="#" onclick="st.view='collection';setTab('toupies');return false">Aller à mes toupies</a></div></div>`;
 }
 function bfAsk(){
